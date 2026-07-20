@@ -24,6 +24,14 @@ func main() {
 		log.Fatal("DOCDB_URI and ATLAS_URI must be set in .env")
 	}
 
+	schemaPath := envStr("SCHEMA_FILE", "config.json")
+	schema, err := LoadSchema(schemaPath)
+	if err != nil {
+		log.Fatalf("failed to load schema from %s: %v", schemaPath, err)
+	}
+	log.Printf("loaded schema from %s: collection=%s fields=%d indexes=%d",
+		schemaPath, schema.Collection, len(schema.Fields), len(schema.Indexes))
+
 	seed := time.Now().UnixNano()
 
 	docdbCfg := BenchmarkConfig{
@@ -31,7 +39,6 @@ func main() {
 		URI:            docdbURI,
 		CAFile:         envStr("DOCDB_CA_FILE", "global-bundle.pem"),
 		Database:       envStr("DOCDB_DB", "bench"),
-		Collection:     envStr("DOCDB_COLLECTION", "payments_load_test"),
 		Workers:        workers,
 		TotalDocs:      totalDocs,
 		BatchSize:      batchSize,
@@ -40,6 +47,7 @@ func main() {
 		MaxPoolSize:    uint64(envInt("MAX_POOL_SIZE", 128)),
 		DropCollection: envBool("DROP_COLLECTION", true),
 		Seed:           seed,
+		Schema:         schema,
 	}
 
 	atlasCfg := BenchmarkConfig{
@@ -47,7 +55,6 @@ func main() {
 		URI:            atlasURI,
 		CAFile:         "", // Atlas uses public CAs; no bundle needed
 		Database:       envStr("ATLAS_DB", "bench"),
-		Collection:     envStr("ATLAS_COLLECTION", "payments_load_test"),
 		Workers:        workers,
 		TotalDocs:      totalDocs,
 		BatchSize:      batchSize,
@@ -56,6 +63,7 @@ func main() {
 		MaxPoolSize:    uint64(envInt("MAX_POOL_SIZE", 128)),
 		DropCollection: envBool("DROP_COLLECTION", true),
 		Seed:           seed,
+		Schema:         schema,
 	}
 
 	log.Printf("running DocumentDB benchmark: docs=%d workers=%d batch=%d", totalDocs, workers, batchSize)

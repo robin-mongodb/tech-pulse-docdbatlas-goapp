@@ -1,0 +1,99 @@
+{
+  "_intro": "Reference for authoring config.json. Each supported field type is documented below with its hint and one or two examples. This file is documentation only — the benchmark does not read it.",
+
+  "indexes": {
+    "_hint": "Optional top-level array. Each entry is one index spec — a JSON object mapping field name to 1 (ascending) or -1 (descending). Multi-field entries create a compound index. Indexes are created before inserts start.",
+    "examples": [
+      { "status": 1 },
+      { "status": 1, "amount": -1 },
+      { "risk_flags": 1 },
+      { "debtor.country": 1, "created_at": -1 }
+    ]
+  },
+
+  "types": {
+    "string": {
+      "hint": "Random alphanumeric string ([A-Za-z0-9]) of exactly 'size' characters.",
+      "examples": [
+        { "type": "string", "size": 10, "renders_to": "aB3kX9pQ2m" },
+        { "type": "string", "size": 24, "renders_to": "7hLpZ2qR8mN4vX1jK5wT9bYc" }
+      ]
+    },
+
+    "int": {
+      "hint": "Random integer in [min, max] inclusive.",
+      "examples": [
+        { "type": "int", "min": 0, "max": 100 }
+      ]
+    },
+
+    "float": {
+      "hint": "Random float in [min, max]. 'decimals' rounds to N decimal places (omit for no rounding).",
+      "examples": [
+        { "type": "float", "min": 10, "max": 20000, "decimals": 2 },
+        { "type": "float", "min": 0.8, "max": 1.2, "decimals": 6 }
+      ]
+    },
+
+    "bool": {
+      "hint": "'probability' is the chance of TRUE, in [0.0, 1.0]. Default 0.5 if omitted.",
+      "examples": [
+        { "type": "bool", "probability": 0.35 },
+        { "type": "bool" }
+      ]
+    },
+
+    "enum": {
+      "hint": "Uniform random pick from 'values'. Values may be strings, numbers, or booleans (must be same type within one enum).",
+      "examples": [
+        { "type": "enum", "values": ["GBP", "EUR", "USD"] },
+        { "type": "enum", "values": [1, 2, 5, 10] }
+      ]
+    },
+
+    "constant": {
+      "hint": "Same 'value' in every document. Any JSON type — string, number, bool, null, array, object.",
+      "examples": [
+        { "type": "constant", "value": "CLEAR" },
+        { "type": "constant", "value": 0 }
+      ]
+    },
+
+    "timestamp": {
+      "hint": "Random time within the past N. 'within_last' takes a Go duration string: '30s', '15m', '1h', '24h', '168h' = 7d.",
+      "examples": [
+        { "type": "timestamp", "within_last": "1h" },
+        { "type": "timestamp", "within_last": "168h" }
+      ]
+    },
+
+    "array_of_strings": {
+      "hint": "Array of strings picked (without replacement) from 'values'. Result length is random in [1, len(values)].",
+      "examples": [
+        { "type": "array", "of": "string", "values": ["FRAUD", "AML", "SANCTIONS", "PEP"], "renders_to": ["AML", "PEP"] },
+        { "type": "array", "of": "string", "values": ["email", "sms", "push"],             "renders_to": ["sms"] }
+      ]
+    },
+
+    "array_of_numbers": {
+      "hint": "Array of numbers uniformly drawn from [min, max]. Result length is random in [2, 8]. Integers if both min and max are integers; floats otherwise (use 'decimals' to round).",
+      "examples": [
+        { "type": "array", "of": "number", "min": 0,   "max": 100,  "renders_to": [12, 47, 3, 88] },
+        { "type": "array", "of": "number", "min": 0.0, "max": 1.0, "decimals": 3, "renders_to": [0.142, 0.887, 0.331] }
+      ]
+    },
+
+    "object": {
+      "hint": "Nested document. 'fields' recurses with the same schema — no depth limit.",
+      "examples": [
+        {
+          "type": "object",
+          "fields": {
+            "inner_a": { "type": "int", "min": 0, "max": 9 },
+            "inner_b": { "type": "constant", "value": "hi" }
+          }
+        }
+      ]
+    }
+  }
+}

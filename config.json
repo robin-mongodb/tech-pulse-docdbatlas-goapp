@@ -1,0 +1,26 @@
+{
+  "collection": "payments_load_test",
+
+  "fields": {
+    "_id":         { "type": "string",    "size": 24 },
+    "status":      { "type": "enum",      "values": ["RECEIVED", "VALIDATED", "ROUTED"] },
+    "amount":      { "type": "float",     "min": 10, "max": 20000, "decimals": 2 },
+    "retry_count": { "type": "int",       "min": 0, "max": 5 },
+    "is_priority": { "type": "bool",      "probability": 0.2 },
+    "created_at":  { "type": "timestamp", "within_last": "1h" },
+    "source":     { "type": "constant",  "value": "payments-hub" },
+    "risk_flags":  { "type": "array",     "of": "string", "values": ["FRAUD", "AML", "SANCTIONS", "PEP"] },
+    "fx_quotes":   { "type": "array",     "of": "number", "min": 0.8, "max": 1.2, "decimals": 6 },
+    "debtor": {
+      "type": "object",
+      "fields": {
+        "name":    { "type": "string", "size": 16 },
+        "country": { "type": "enum",   "values": ["GB", "DE", "US"] }
+      }
+    }
+  },
+  "indexes": [
+    { "status": 1, "amount": -1 },
+    { "risk_flags": 1 }
+  ]
+}

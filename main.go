@@ -38,7 +38,7 @@ func main() {
 		ConnectTimeout: 20 * time.Second,
 		OpTimeout:      30 * time.Second,
 		MaxPoolSize:    uint64(envInt("MAX_POOL_SIZE", 128)),
-		DropCollection: envBool("DROP_COLLECTION", false),
+		DropCollection: envBool("DROP_COLLECTION", true),
 		Seed:           seed,
 	}
 
@@ -54,7 +54,7 @@ func main() {
 		ConnectTimeout: 20 * time.Second,
 		OpTimeout:      30 * time.Second,
 		MaxPoolSize:    uint64(envInt("MAX_POOL_SIZE", 128)),
-		DropCollection: envBool("DROP_COLLECTION", false),
+		DropCollection: envBool("DROP_COLLECTION", true),
 		Seed:           seed,
 	}
 

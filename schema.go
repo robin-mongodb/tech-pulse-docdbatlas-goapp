@@ -15,9 +15,8 @@ import (
 const alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
 type Schema struct {
-	Collection string
-	Fields     []namedField
-	Indexes    []bson.D
+	Fields  []namedField
+	Indexes []bson.D
 }
 
 type namedField struct {
@@ -39,15 +38,11 @@ func LoadSchema(path string) (*Schema, error) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	var raw struct {
-		Collection string            `json:"collection"`
-		Fields     json.RawMessage   `json:"fields"`
-		Indexes    []json.RawMessage `json:"indexes"`
+		Fields  json.RawMessage   `json:"fields"`
+		Indexes []json.RawMessage `json:"indexes"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
-	}
-	if raw.Collection == "" {
-		return nil, fmt.Errorf("%s: 'collection' is required", path)
 	}
 	if len(raw.Fields) == 0 {
 		return nil, fmt.Errorf("%s: 'fields' is required", path)
@@ -60,7 +55,7 @@ func LoadSchema(path string) (*Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Schema{Collection: raw.Collection, Fields: fields, Indexes: indexes}, nil
+	return &Schema{Fields: fields, Indexes: indexes}, nil
 }
 
 func parseFields(data json.RawMessage) ([]namedField, error) {

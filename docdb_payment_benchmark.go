@@ -52,6 +52,7 @@ type BenchmarkConfig struct {
     URI            string
     CAFile         string
     Database       string
+    Collection     string
     Workers        int
     TotalDocs      int
     BatchSize      int
@@ -81,7 +82,7 @@ func RunBenchmark(cfg BenchmarkConfig) (summary, error) {
         _ = client.Disconnect(ctx)
     }()
 
-    coll := client.Database(cfg.Database).Collection(cfg.Schema.Collection)
+    coll := client.Database(cfg.Database).Collection(cfg.Collection)
 
     if cfg.DropCollection {
         ctx, cancel := context.WithTimeout(context.Background(), cfg.OpTimeout)
@@ -90,7 +91,7 @@ func RunBenchmark(cfg BenchmarkConfig) (summary, error) {
         if err != nil && !isNamespaceNotFound(err) {
             return summary{}, fmt.Errorf("drop collection failed: %w", err)
         }
-        log.Printf("[%s] dropped collection %s.%s", cfg.Label, cfg.Database, cfg.Schema.Collection)
+        log.Printf("[%s] dropped collection %s.%s", cfg.Label, cfg.Database, cfg.Collection)
     }
 
     if len(cfg.Schema.Indexes) > 0 {
@@ -205,7 +206,7 @@ func runBenchmark(coll *mongo.Collection, workers, totalDocs, batchSize int, opT
 
         successDocs += int64(res.docs)
         for successDocs >= nextReport {
-            fmt.Printf("[%s progress] inserted=%d latest_insert_latency=%s elapsed=%s\n", label, nextReport, res.latency.Round(time.Millisecond), time.Since(startWall).Round(time.Millisecond))
+            fmt.Printf("[%s progress] inserted=%d elapsed=%s\n", label, nextReport, time.Since(startWall).Round(time.Millisecond))
             nextReport += 1000
         }
     }

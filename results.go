@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
 const resultsEndpoint = "https://benchmarkmetrics-j94conjxw-robin-vargheses-projects.vercel.app/api/write"
 
 type resultPayload struct {
+	SAName    string    `json:"sa_name"`
 	Label     string    `json:"label"`
 	Timestamp time.Time `json:"timestamp"`
 	Summary   summary   `json:"summary"`
@@ -21,6 +23,7 @@ type resultPayload struct {
 
 func postResult(sum summary, spec HostSpec) error {
 	body, err := json.Marshal(resultPayload{
+		SAName:    os.Getenv("SA_NAME"),
 		Label:     sum.Label,
 		Timestamp: time.Now().UTC(),
 		Summary:   sum,

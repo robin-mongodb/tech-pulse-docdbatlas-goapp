@@ -16,6 +16,7 @@ const (
 )
 
 var requiredEnv = []string{
+	"SA_NAME",
 	"TOTAL_DOCS", "WORKERS", "BATCH_SIZE", "MAX_POOL_SIZE", "DROP_COLLECTION",
 	"DOCDB_URI", "DOCDB_DB", "DOCDB_COLLECTION", "DOCDB_INSTANCE_CLASS",
 	"ATLAS_URI", "ATLAS_DB", "ATLAS_COLLECTION",
@@ -100,13 +101,9 @@ func main() {
 
 	if err := postResult(docdbSum, docdbSpec); err != nil {
 		log.Printf("failed to post DocumentDB result: %v", err)
-	} else {
-		log.Printf("posted DocumentDB result")
 	}
 	if err := postResult(atlasSum, atlasSpec); err != nil {
 		log.Printf("failed to post Atlas result: %v", err)
-	} else {
-		log.Printf("posted Atlas result")
 	}
 }
 

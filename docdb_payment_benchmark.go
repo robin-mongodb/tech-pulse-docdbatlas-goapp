@@ -35,6 +35,7 @@ type summary struct {
     TotalOperations    int
     Workers            int
     JobChunkSize       int
+    IndexCount         int
     SuccessfulDocs     int64
     FailedDocs         int64
     Elapsed            time.Duration
@@ -111,6 +112,7 @@ func RunBenchmark(cfg BenchmarkConfig) (summary, error) {
     results, totalElapsed := runBenchmark(coll, cfg.Workers, cfg.TotalDocs, cfg.BatchSize, cfg.OpTimeout, cfg.Seed, cfg.Label, cfg.Schema)
     s := summarize(results, cfg.Workers, cfg.TotalDocs, cfg.BatchSize, totalElapsed)
     s.Label = cfg.Label
+    s.IndexCount = len(cfg.Schema.Indexes)
     return s, nil
 }
 
@@ -304,6 +306,7 @@ func printSummary(s summary) {
     fmt.Printf("Failed docs               : %d\n", s.FailedDocs)
     fmt.Printf("Workers                   : %d\n", s.Workers)
     fmt.Printf("Job chunk size            : %d\n", s.JobChunkSize)
+    fmt.Printf("Indexes created           : %d\n", s.IndexCount)
     fmt.Printf("Total insert operations   : %d\n", s.TotalOperations)
     fmt.Printf("Elapsed                   : %s\n", s.Elapsed)
     fmt.Printf("Throughput docs/sec       : %.2f\n", s.DocsPerSecond)

@@ -10,10 +10,14 @@ import (
 	"time"
 )
 
+const (
+	schemaFile = "config.json"
+	docdbCA    = "global-bundle.pem"
+)
+
 var requiredEnv = []string{
-	"TOTAL_DOCS", "WORKERS", "BATCH_SIZE", "MAX_POOL_SIZE",
-	"DROP_COLLECTION", "SCHEMA_FILE",
-	"DOCDB_URI", "DOCDB_CA_FILE", "DOCDB_DB", "DOCDB_COLLECTION", "DOCDB_INSTANCE_CLASS",
+	"TOTAL_DOCS", "WORKERS", "BATCH_SIZE", "MAX_POOL_SIZE", "DROP_COLLECTION",
+	"DOCDB_URI", "DOCDB_DB", "DOCDB_COLLECTION", "DOCDB_INSTANCE_CLASS",
 	"ATLAS_URI", "ATLAS_DB", "ATLAS_COLLECTION",
 }
 
@@ -27,13 +31,12 @@ func main() {
 	workers := mustInt("WORKERS")
 	batchSize := mustInt("BATCH_SIZE")
 
-	schemaPath := os.Getenv("SCHEMA_FILE")
-	schema, err := LoadSchema(schemaPath)
+	schema, err := LoadSchema(schemaFile)
 	if err != nil {
-		log.Fatalf("failed to load schema from %s: %v", schemaPath, err)
+		log.Fatalf("failed to load schema from %s: %v", schemaFile, err)
 	}
 	log.Printf("loaded schema from %s: fields=%d indexes=%d",
-		schemaPath, len(schema.Fields), len(schema.Indexes))
+		schemaFile, len(schema.Fields), len(schema.Indexes))
 
 	docdbSpec := LookupDocDBSpec(os.Getenv("DOCDB_INSTANCE_CLASS"))
 	if docdbSpec.VCPUPerNode == 0 {
@@ -50,7 +53,7 @@ func main() {
 	docdbCfg := BenchmarkConfig{
 		Label:          "DocumentDB",
 		URI:            os.Getenv("DOCDB_URI"),
-		CAFile:         os.Getenv("DOCDB_CA_FILE"),
+		CAFile:         docdbCA,
 		Database:       os.Getenv("DOCDB_DB"),
 		Collection:     os.Getenv("DOCDB_COLLECTION"),
 		Workers:        workers,
@@ -145,7 +148,11 @@ func loadDotEnv(path string) error {
 			continue
 		}
 		key := strings.TrimSpace(line[:eq])
-		val := strings.TrimSpace(line[eq+1:])
+		val := line[eq+1:]
+		if hash := strings.Index(val, " #"); hash >= 0 {
+			val = val[:hash]
+		}
+		val = strings.TrimSpace(val)
 		val = strings.Trim(val, `"'`)
 		if _, exists := os.LookupEnv(key); !exists {
 			os.Setenv(key, val)

@@ -14,6 +14,7 @@ import (
     "sync"
     "time"
 
+    "go.mongodb.org/mongo-driver/bson"
     "go.mongodb.org/mongo-driver/mongo"
     "go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -46,6 +47,9 @@ type summary struct {
     P95InsertLatencyMs float64
     P99InsertLatencyMs float64
     MaxInsertLatencyMs float64
+    AvgObjSizeBytes    float64
+    StorageSizeBytes   int64
+    CollDocCount       int64
 }
 
 type BenchmarkConfig struct {
@@ -113,6 +117,22 @@ func RunBenchmark(cfg BenchmarkConfig) (summary, error) {
     s := summarize(results, cfg.Workers, cfg.TotalDocs, cfg.BatchSize, totalElapsed)
     s.Label = cfg.Label
     s.IndexCount = len(cfg.Schema.Indexes)
+
+    statsCtx, statsCancel := context.WithTimeout(context.Background(), cfg.OpTimeout)
+    var stats struct {
+        AvgObjSize  float64 `bson:"avgObjSize"`
+        StorageSize int64   `bson:"storageSize"`
+        Count       int64   `bson:"count"`
+    }
+    if err := client.Database(cfg.Database).RunCommand(statsCtx, bson.D{{Key: "collStats", Value: cfg.Collection}}).Decode(&stats); err != nil {
+        log.Printf("[%s] collStats failed: %v", cfg.Label, err)
+    } else {
+        s.AvgObjSizeBytes = stats.AvgObjSize
+        s.StorageSizeBytes = stats.StorageSize
+        s.CollDocCount = stats.Count
+    }
+    statsCancel()
+
     return s, nil
 }
 
@@ -316,6 +336,9 @@ func printSummary(s summary) {
     fmt.Printf("P95 insert latency ms     : %.2f\n", s.P95InsertLatencyMs)
     fmt.Printf("P99 insert latency ms     : %.2f\n", s.P99InsertLatencyMs)
     fmt.Printf("Max insert latency ms     : %.2f\n", s.MaxInsertLatencyMs)
+    fmt.Printf("Avg document size (bytes) : %.2f\n", s.AvgObjSizeBytes)
+    fmt.Printf("Storage size (bytes)      : %d\n", s.StorageSizeBytes)
+    fmt.Printf("Collection doc count      : %d\n", s.CollDocCount)
     fmt.Println(strings.Repeat("=", 72))
 }
 

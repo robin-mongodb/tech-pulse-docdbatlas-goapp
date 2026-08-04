@@ -7,6 +7,7 @@ import (
 	"math"
 	"math/rand"
 	"os"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -55,7 +56,46 @@ func LoadSchema(path string) (*Schema, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Schema{Fields: fields, Indexes: indexes}, nil
+	s := &Schema{Fields: fields, Indexes: indexes}
+	if err := s.validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return s, nil
+}
+
+// validate catches breakages the per-field parsers can't: duplicate names,
+// indexes pointing at missing fields, and generators that emit BSON the
+// driver can't marshal. A dry-run document is produced with a fixed seed so
+// failures reproduce.
+func (s *Schema) validate() error {
+	seen := map[string]bool{}
+	for _, f := range s.Fields {
+		if f.Name == "" {
+			return fmt.Errorf("field with empty name")
+		}
+		if seen[f.Name] {
+			return fmt.Errorf("duplicate field %q", f.Name)
+		}
+		seen[f.Name] = true
+	}
+
+	doc := s.Document(rand.New(rand.NewSource(1)))
+	if _, err := bson.Marshal(doc); err != nil {
+		return fmt.Errorf("sample document does not marshal to BSON: %w", err)
+	}
+
+	for i, idx := range s.Indexes {
+		if len(idx) == 0 {
+			return fmt.Errorf("index %d: empty key spec", i)
+		}
+		for _, e := range idx {
+			root := strings.SplitN(e.Key, ".", 2)[0]
+			if !seen[root] {
+				return fmt.Errorf("index %d: key %q references unknown field %q", i, e.Key, root)
+			}
+		}
+	}
+	return nil
 }
 
 func parseFields(data json.RawMessage) ([]namedField, error) {
